@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>国際会議 挨拶管理</title>
+  <meta name="theme-color" content="#0F2747" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="挨拶管理" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <style>
+    :root{
+      --bg:#F5F7FA;
+      --card:#FFFFFF;
+      --navy:#0F2747;
+      --navy-2:#1E3A5F;
+      --gold:#C9A227;
+      --text:#17212B;
+      --muted:#637083;
+      --danger:#8B1E2D;
+      --warning:#B7791F;
+      --success:#1F7A4D;
+      --line:#E4E8EE;
+      --shadow:0 8px 24px rgba(15,39,71,.08);
+      --radius:18px;
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+    *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+    html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans JP",sans-serif;}
+    button,input,textarea,select{font:inherit;}
+    .app{max-width:560px;margin:0 auto;min-height:100dvh;padding-bottom:96px;}
+    .topbar{position:sticky;top:0;z-index:20;background:linear-gradient(135deg,var(--navy),var(--navy-2));color:#fff;padding:18px 16px 18px;border-bottom-left-radius:24px;border-bottom-right-radius:24px;box-shadow:var(--shadow);}
+    .topbar-title{font-size:20px;font-weight:800;letter-spacing:.02em;}
+    .topbar-sub{margin-top:8px;display:flex;justify-content:space-between;gap:10px;align-items:center;color:rgba(255,255,255,.84);font-size:12px;}
+    .progress-badge{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.16);padding:8px 12px;border-radius:999px;font-weight:700;color:#fff;white-space:nowrap;}
+    .content{padding:16px;}
+    .summary{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:-6px;margin-bottom:16px;}
+    .summary-card{background:var(--card);border-radius:16px;padding:14px;box-shadow:var(--shadow);border:1px solid var(--line);}
+    .summary-label{color:var(--muted);font-size:12px;margin-bottom:6px;}
+    .summary-value{font-size:24px;font-weight:800;}
+    .row{display:flex;gap:10px;align-items:center;}
+    .search-box,.toolbar{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;box-shadow:var(--shadow);margin-bottom:12px;}
+    .search-box input{width:100%;border:none;outline:none;font-size:15px;background:transparent;}
+    .toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;}
+    .filters{display:flex;gap:8px;overflow:auto;padding-bottom:4px;}
+    .chip,.mini-btn,.seg button,.btn{border:none;cursor:pointer;}
+    .chip{white-space:nowrap;border:1px solid var(--line);background:#fff;color:var(--navy);border-radius:999px;padding:10px 14px;font-size:13px;font-weight:700;}
+    .chip.active{background:var(--navy);color:#fff;border-color:var(--navy);}
+    .sort-control{display:flex;gap:8px;align-items:center;color:var(--muted);font-size:12px;font-weight:700;}
+    .sort-control select{border:1px solid var(--line);border-radius:12px;padding:8px 10px;background:#fff;color:var(--text);}
+    .section-title{font-size:13px;color:var(--muted);margin:10px 2px 10px;font-weight:800;letter-spacing:.04em;}
+    .person-card{background:var(--card);border-radius:var(--radius);padding:16px;box-shadow:var(--shadow);border:1px solid var(--line);margin-bottom:12px;position:relative;}
+    .person-card.vip1{border-left:5px solid var(--gold);}
+    .person-card.vip2{border-left:5px solid #8D99AE;}
+    .card-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;}
+    .name{font-weight:800;font-size:18px;line-height:1.2;margin-bottom:4px;}
+    .meta{font-size:13px;color:var(--muted);line-height:1.45;}
+    .vip-badge{padding:6px 10px;border-radius:999px;font-size:11px;font-weight:800;letter-spacing:.04em;white-space:nowrap;}
+    .vip-badge.vip1{background:rgba(201,162,39,.14);color:#8A6B00;border:1px solid rgba(201,162,39,.25);}
+    .vip-badge.vip2,.vip-badge.protocol{background:rgba(30,58,95,.08);color:var(--navy);border:1px solid rgba(30,58,95,.15);}
+    .note-preview{margin-top:10px;padding:10px 12px;background:#F9FBFD;border-radius:12px;color:#314052;font-size:13px;line-height:1.45;}
+    .status-row{margin-top:12px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;}
+    .status{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:800;}
+    .dot{width:10px;height:10px;border-radius:50%;}
+    .dot.todo{background:var(--danger);}.dot.pending{background:var(--warning);}.dot.done{background:var(--success);}
+    .actions{display:flex;gap:8px;flex-wrap:wrap;}
+    .btn{border-radius:12px;padding:10px 12px;font-size:13px;font-weight:800;}
+    .btn-primary{background:var(--navy);color:#fff;}
+    .btn-secondary{background:#EEF3F8;color:var(--navy);}
+    .btn-success{background:rgba(31,122,77,.12);color:var(--success);}
+    .btn-warning{background:rgba(183,121,31,.12);color:var(--warning);}
+    .fab{position:fixed;right:18px;bottom:90px;z-index:30;width:58px;height:58px;border-radius:50%;background:linear-gradient(135deg,var(--gold),#E3C96B);color:#3D2E00;display:grid;place-items:center;box-shadow:0 12px 24px rgba(0,0,0,.18);font-size:28px;font-weight:700;border:none;cursor:pointer;}
+    .bottom-nav{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);z-index:25;width:min(560px,calc(100% - 24px));background:rgba(255,255,255,.95);backdrop-filter:blur(12px);border:1px solid var(--line);box-shadow:var(--shadow);border-radius:18px;display:grid;grid-template-columns:repeat(4,1fr);overflow:hidden;padding-bottom:max(0px,var(--safe-bottom));}
+    .nav-item{text-align:center;padding:12px 8px;font-size:12px;color:var(--muted);font-weight:800;cursor:pointer;}
+    .nav-item.active{color:var(--navy);background:rgba(15,39,71,.04);}
+    .empty{padding:32px 16px;text-align:center;color:var(--muted);}
+    .modal-bg{position:fixed;inset:0;background:rgba(15,26,43,.5);display:none;align-items:flex-end;justify-content:center;z-index:50;}
+    .modal-bg.show{display:flex;}
+    .sheet{width:min(560px,100%);max-height:90dvh;overflow:auto;background:#fff;border-top-left-radius:24px;border-top-right-radius:24px;padding:18px 16px calc(24px + var(--safe-bottom));box-shadow:0 -20px 40px rgba(0,0,0,.22);}
+    .sheet h2{margin:0 0 10px;font-size:20px;color:var(--navy);}
+    .muted{color:var(--muted);}    
+    .field{margin:14px 0;}
+    .field label{display:block;font-size:12px;font-weight:800;color:var(--muted);margin-bottom:6px;letter-spacing:.04em;}
+    .field input,.field textarea,.field select{width:100%;border:1px solid var(--line);border-radius:14px;padding:12px 12px;background:#fff;outline:none;}
+    .field textarea{min-height:88px;resize:vertical;}
+    .seg{display:flex;gap:8px;flex-wrap:wrap;}
+    .seg button{padding:10px 12px;border-radius:12px;background:#EEF3F8;color:var(--navy);font-weight:800;}
+    .seg button.active{background:var(--navy);color:#fff;}
+    .two-col{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+    .sheet-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap;}
+    .danger-outline{background:#fff;color:var(--danger);border:1px solid rgba(139,30,45,.24);}
+    .mini-btn{padding:8px 10px;border-radius:10px;background:#EEF3F8;color:var(--navy);font-weight:800;font-size:12px;}
+    .install-banner{display:none;position:sticky;top:0;z-index:21;margin:10px 16px 0;background:#fff7df;border:1px solid rgba(201,162,39,.35);color:#5f4b00;border-radius:14px;padding:12px 14px;box-shadow:var(--shadow);}
+    .install-banner.show{display:flex;align-items:center;justify-content:space-between;gap:10px;}
+    @media (max-width:380px){
+      .summary{grid-template-columns:1fr 1fr;}
+      .sheet-actions .btn{flex:1;}
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="topbar-title">国際会議 挨拶管理</div>
+      <div class="topbar-sub">
+        <span id="meetingInfo">Protocol Session</span>
+        <span class="progress-badge" id="progressBadge">進捗 0 / 0</span>
+      </div>
+    </header>
+
+    <div id="installBanner" class="install-banner">
+      <div>ホーム画面に追加すると、アプリのように起動できます。</div>
+      <button class="mini-btn" id="installBtn">追加</button>
+    </div>
+
+    <main class="content">
+      <section class="summary" id="summary"></section>
+
+      <div class="search-box">
+        <input id="searchInput" type="text" placeholder="要人名・国・役職で検索" />
+      </div>
+
+      <div class="toolbar">
+        <div class="filters" id="filters"></div>
+        <div class="sort-control">
+          <span>並び順</span>
+          <select id="sortSelect">
+            <option value="priority">優先度順</option>
+            <option value="name">名前順</option>
+            <option value="status">ステータス順</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="section-title">PRIORITY CONTACTS</div>
+      <div id="list"></div>
+    </main>
+  </div>
+
+  <button class="fab" id="addBtn" aria-label="追加">＋</button>
+
+  <nav class="bottom-nav" id="bottomNav">
+    <div class="nav-item active" data-filter="all">一覧</div>
+    <div class="nav-item" data-filter="todo">未対応</div>
+    <div class="nav-item" data-filter="vip">VIP</div>
+    <div class="nav-item" data-filter="memo">メモ</div>
+  </nav>
+
+  <div class="modal-bg" id="modalBg">
+    <div class="sheet" id="sheet"></div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'vip-greeting-pwa-v1';
+    const defaultData = {
+      meta: {
+        meetingTitle: 'Protocol Session',
+        meetingDate: new Date().toISOString().slice(0,10)
+      },
+      people: [
+        {
+          id: crypto.randomUUID(),
+          name: 'John Smith', country: 'United States', organization: 'Embassy', role: 'Ambassador',
+          priority: 'VIP-1', status: 'todo', note: 'Energy policy / bilateral agenda / first contact recommended',
+          detail: '前回面会あり。冒頭で二国間協力に触れると自然。',
+          tag: '要通訳', updatedAt: Date.now()
+        },
+        {
+          id: crypto.randomUUID(),
+          name: 'Marie Dupont', country: 'France', organization: 'Foreign Affairs', role: 'Director-General',
+          priority: 'VIP-2', status: 'pending', note: 'Follow-up recommended / previous exchange already recorded',
+          detail: '担当者が別導線で接触予定。状況を見て再アプローチ。',
+          tag: '再接触', updatedAt: Date.now()
+        },
+        {
+          id: crypto.randomUUID(),
+          name: 'Li Wei', country: 'China', organization: 'Government', role: 'Vice Minister',
+          priority: 'Protocol', status: 'done', note: 'Greeting completed / no further action at this stage',
+          detail: '挨拶完了。同行者へのフォローアップ不要。',
+          tag: '完了', updatedAt: Date.now()
+        }
+      ]
+    };
+
+    const state = {
+      db: loadDB(),
+      filter: 'all',
+      query: '',
+      sort: 'priority',
+      deferredPrompt: null,
+      memoOnly: false
+    };
+
+    const priorityRank = { 'VIP-1': 1, 'VIP-2': 2, 'Protocol': 3, 'Follow-up': 4, '一般': 5 };
+    const statusLabel = { todo: '未対応', pending: '保留', done: '完了' };
+    const filterDefs = [
+      { key: 'all', label: 'すべて' },
+      { key: 'todo', label: '未対応のみ' },
+      { key: 'vip', label: 'VIPのみ' },
+      { key: 'pending', label: '保留' },
+      { key: 'done', label: '完了' }
+    ];
+
+    const summaryEl = document.getElementById('summary');
+    const listEl = document.getElementById('list');
+    const filtersEl = document.getElementById('filters');
+    const modalBg = document.getElementById('modalBg');
+    const sheet = document.getElementById('sheet');
+    const meetingInfo = document.getElementById('meetingInfo');
+    const progressBadge = document.getElementById('progressBadge');
+    const searchInput = document.getElementById('searchInput');
+    const sortSelect = document.getElementById('sortSelect');
+
+    function loadDB() {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return defaultData;
+      try { return JSON.parse(raw); } catch { return defaultData; }
+    }
+
+    function saveDB() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state.db));
+      render();
+    }
+
+    function dateJP(dateStr) {
+      if (!dateStr) return '';
+      return dateStr.replaceAll('-', '/');
+    }
+
+    function getCounts(items) {
+      const todo = items.filter(x => x.status === 'todo').length;
+      const pending = items.filter(x => x.status === 'pending').length;
+      const done = items.filter(x => x.status === 'done').length;
+      const vip = items.filter(x => ['VIP-1','VIP-2'].includes(x.priority)).length;
+      return { todo, pending, done, vip, total: items.length };
+    }
+
+    function renderSummary() {
+      const c = getCounts(state.db.people);
+      summaryEl.innerHTML = `
+        <div class="summary-card"><div class="summary-label">未対応</div><div class="summary-value" style="color:#8B1E2D;">${c.todo}</div></div>
+        <div class="summary-card"><div class="summary-label">保留</div><div class="summary-value" style="color:#B7791F;">${c.pending}</div></div>
+        <div class="summary-card"><div class="summary-label">完了</div><div class="summary-value" style="color:#1F7A4D;">${c.done}</div></div>
+        <div class="summary-card"><div class="summary-label">最重要 VIP</div><div class="summary-value" style="color:#0F2747;">${c.vip}</div></div>
+      `;
+      meetingInfo.textContent = `${dateJP(state.db.meta.meetingDate)} ・ ${state.db.meta.meetingTitle}`;
+      progressBadge.textContent = `進捗 ${c.done} / ${c.total}`;
+    }
+
+    function renderFilters() {
+      filtersEl.innerHTML = filterDefs.map(f => `<button class="chip ${state.filter===f.key?'active':''}" data-key="${f.key}">${f.label}</button>`).join('');
+      filtersEl.querySelectorAll('.chip').forEach(btn => {
+        btn.onclick = () => {
+          state.filter = btn.dataset.key;
+          state.memoOnly = false;
+          updateBottomNav(state.filter);
+          render();
+        };
+      });
+    }
+
+    function updateBottomNav(activeKey) {
+      document.querySelectorAll('.nav-item').forEach(item => {
+        const on = item.dataset.filter === activeKey || (activeKey === 'all' && item.dataset.filter === 'all') || (state.memoOnly && item.dataset.filter === 'memo');
+        item.classList.toggle('active', on);
+      })
+    }
+
+    function getFilteredItems() {
+      let items = [...state.db.people];
+      const q = state.query.trim().toLowerCase();
+      if (q) {
+        items = items.filter(p => [p.name,p.country,p.organization,p.role,p.note,p.detail,p.tag,p.priority].join(' ').toLowerCase().includes(q));
+      }
+      if (state.memoOnly) {
+        items = items.filter(p => p.note || p.detail);
+      } else if (state.filter === 'todo' || state.filter === 'pending' || state.filter === 'done') {
+        items = items.filter(p => p.status === state.filter);
+      } else if (state.filter === 'vip') {
+        items = items.filter(p => ['VIP-1','VIP-2'].includes(p.priority));
+      }
+      if (state.sort === 'priority') items.sort((a,b)=> (priorityRank[a.priority]||99)-(priorityRank[b.priority]||99) || a.name.localeCompare(b.name));
+      if (state.sort === 'name') items.sort((a,b)=> a.name.localeCompare(b.name));
+      if (state.sort === 'status') items.sort((a,b)=> ['todo','pending','done'].indexOf(a.status)-['todo','pending','done'].indexOf(b.status) || (priorityRank[a.priority]||99)-(priorityRank[b.priority]||99));
+      return items;
+    }
+
+    function badgeClass(priority) {
+      if (priority === 'VIP-1') return 'vip1';
+      if (priority === 'VIP-2') return 'vip2';
+      return 'protocol';
+    }
+
+    function cardClass(priority) {
+      if (priority === 'VIP-1') return 'vip1';
+      if (priority === 'VIP-2') return 'vip2';
+      return '';
+    }
+
+    function renderList() {
+      const items = getFilteredItems();
+      if (!items.length) {
+        listEl.innerHTML = '<div class="empty">該当する要人がいません。右下の＋から追加できます。</div>';
+        return;
+      }
+      listEl.innerHTML = items.map(p => `
+        <article class="person-card ${cardClass(p.priority)}">
+          <div class="card-top">
+            <div>
+              <div class="name">${escapeHTML(p.name)}</div>
+              <div class="meta">${escapeHTML([p.country, p.organization, p.role].filter(Boolean).join(' ・ '))}</div>
+            </div>
+            <div class="vip-badge ${badgeClass(p.priority)}">${escapeHTML(p.priority || '一般')}</div>
+          </div>
+          <div class="note-preview">${escapeHTML(p.note || 'メモ未入力')}</div>
+          <div class="status-row">
+            <div class="status"><span class="dot ${p.status}"></span><span>${statusLabel[p.status]}</span></div>
+            <div class="actions">
+              <button class="btn btn-success" data-action="done" data-id="${p.id}">挨拶済み</button>
+              <button class="btn btn-warning" data-action="pending" data-id="${p.id}">保留</button>
+              <button class="btn btn-secondary" data-action="detail" data-id="${p.id}">詳細</button>
+            </div>
+          </div>
+        </article>
+      `).join('');
+      listEl.querySelectorAll('button[data-action]').forEach(btn => {
+        btn.onclick = () => handleCardAction(btn.dataset.action, btn.dataset.id);
+      });
+    }
+
+    function render() {
+      renderSummary();
+      renderFilters();
+      renderList();
+      updateBottomNav(state.filter);
+    }
+
+    function handleCardAction(action, id) {
+      const person = state.db.people.find(p => p.id === id);
+      if (!person) return;
+      if (action === 'done') { person.status = 'done'; person.updatedAt = Date.now(); saveDB(); }
+      if (action === 'pending') { person.status = 'pending'; person.updatedAt = Date.now(); saveDB(); }
+      if (action === 'detail') openDetail(person);
+    }
+
+    function openSheet(html) {
+      sheet.innerHTML = html;
+      modalBg.classList.add('show');
+    }
+
+    function closeSheet() {
+      modalBg.classList.remove('show');
+      sheet.innerHTML = '';
+    }
+
+    function openDetail(person) {
+      openSheet(`
+        <h2>${escapeHTML(person.name)}</h2>
+        <div class="muted">${escapeHTML([person.country, person.organization, person.role].filter(Boolean).join(' ・ '))}</div>
+        <div class="field"><label>優先度</label><div>${escapeHTML(person.priority || '一般')}</div></div>
+        <div class="field"><label>現在のステータス</label><div>${statusLabel[person.status]}</div></div>
+        <div class="field"><label>概要メモ</label><div>${escapeHTML(person.note || '未入力')}</div></div>
+        <div class="field"><label>詳細メモ</label><div>${escapeHTML(person.detail || '未入力')}</div></div>
+        <div class="field"><label>タグ</label><div>${escapeHTML(person.tag || 'なし')}</div></div>
+        <div class="field"><label>最終更新</label><div>${new Date(person.updatedAt || Date.now()).toLocaleString('ja-JP')}</div></div>
+        <div class="sheet-actions">
+          <button class="btn btn-secondary" id="detailCloseBtn">閉じる</button>
+          <button class="btn btn-primary" id="detailEditBtn">編集</button>
+        </div>
+      `);
+      document.getElementById('detailCloseBtn').onclick = closeSheet;
+      document.getElementById('detailEditBtn').onclick = () => openForm(person);
+    }
+
+    function openForm(person = null) {
+      const isEdit = !!person;
+      const data = person || { name:'', country:'', organization:'', role:'', priority:'VIP-2', status:'todo', note:'', detail:'', tag:'' };
+      openSheet(`
+        <h2>${isEdit ? '要人情報を編集' : '要人を追加'}</h2>
+        <div class="two-col">
+          <div class="field"><label>氏名</label><input id="f_name" value="${escapeAttr(data.name)}" placeholder="例: John Smith"></div>
+          <div class="field"><label>国</label><input id="f_country" value="${escapeAttr(data.country)}" placeholder="例: United States"></div>
+        </div>
+        <div class="two-col">
+          <div class="field"><label>組織</label><input id="f_org" value="${escapeAttr(data.organization)}" placeholder="例: Embassy"></div>
+          <div class="field"><label>役職</label><input id="f_role" value="${escapeAttr(data.role)}" placeholder="例: Ambassador"></div>
+        </div>
+        <div class="field"><label>優先度</label>
+          <select id="f_priority">
+            ${['VIP-1','VIP-2','Protocol','Follow-up','一般'].map(v=>`<option value="${v}" ${data.priority===v?'selected':''}>${v}</option>`).join('')}
+          </select>
+        </div>
+        <div class="field"><label>ステータス</label>
+          <div class="seg" id="statusSeg">
+            <button type="button" data-v="todo" class="${data.status==='todo'?'active':''}">未対応</button>
+            <button type="button" data-v="pending" class="${data.status==='pending'?'active':''}">保留</button>
+            <button type="button" data-v="done" class="${data.status==='done'?'active':''}">完了</button>
+          </div>
+        </div>
+        <div class="field"><label>一言メモ（一覧に表示）</label><input id="f_note" value="${escapeAttr(data.note)}" placeholder="例: 二国間協力から入る"></div>
+        <div class="field"><label>詳細メモ</label><textarea id="f_detail" placeholder="会話のポイント、注意事項、前回の接点など">${escapeHTML(data.detail || '')}</textarea></div>
+        <div class="field"><label>タグ</label><input id="f_tag" value="${escapeAttr(data.tag)}" placeholder="例: 要通訳 / 再接触"></div>
+        <div class="sheet-actions">
+          ${isEdit ? '<button class="btn danger-outline" id="deleteBtn">削除</button>' : ''}
+          <button class="btn btn-secondary" id="cancelBtn">キャンセル</button>
+          <button class="btn btn-primary" id="saveBtn">保存</button>
+        </div>
+      `);
+      let currentStatus = data.status;
+      document.querySelectorAll('#statusSeg button').forEach(btn => {
+        btn.onclick = () => {
+          currentStatus = btn.dataset.v;
+          document.querySelectorAll('#statusSeg button').forEach(b => b.classList.toggle('active', b === btn));
+        };
+      });
+      document.getElementById('cancelBtn').onclick = closeSheet;
+      if (isEdit) {
+        document.getElementById('deleteBtn').onclick = () => {
+          if (!confirm('削除しますか？')) return;
+          state.db.people = state.db.people.filter(x => x.id !== person.id);
+          saveDB();
+          closeSheet();
+        };
+      }
+      document.getElementById('saveBtn').onclick = () => {
+        const payload = {
+          id: isEdit ? person.id : crypto.randomUUID(),
+          name: document.getElementById('f_name').value.trim(),
+          country: document.getElementById('f_country').value.trim(),
+          organization: document.getElementById('f_org').value.trim(),
+          role: document.getElementById('f_role').value.trim(),
+          priority: document.getElementById('f_priority').value,
+          status: currentStatus,
+          note: document.getElementById('f_note').value.trim(),
+          detail: document.getElementById('f_detail').value.trim(),
+          tag: document.getElementById('f_tag').value.trim(),
+          updatedAt: Date.now()
+        };
+        if (!payload.name) {
+          alert('氏名は必須です。');
+          return;
+        }
+        if (isEdit) {
+          const i = state.db.people.findIndex(x => x.id === person.id);
+          state.db.people[i] = payload;
+        } else {
+          state.db.people.push(payload);
+        }
+        saveDB();
+        closeSheet();
+      };
+    }
+
+    function escapeHTML(str) {
+      return String(str ?? '').replace(/[&<>"']/g, s => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]));
+    }
+    function escapeAttr(str) { return escapeHTML(str); }
+
+    document.getElementById('addBtn').onclick = () => openForm();
+    modalBg.onclick = (e) => { if (e.target === modalBg) closeSheet(); };
+    searchInput.oninput = (e) => { state.query = e.target.value; render(); };
+    sortSelect.onchange = (e) => { state.sort = e.target.value; render(); };
+    document.querySelectorAll('.nav-item').forEach(item => {
+      item.onclick = () => {
+        const f = item.dataset.filter;
+        state.memoOnly = false;
+        if (f === 'memo') {
+          state.filter = 'all';
+          state.memoOnly = true;
+        } else {
+          state.filter = f;
+        }
+        updateBottomNav(f);
+        render();
+      };
+    });
+
+    let deferredPrompt;
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      state.deferredPrompt = e;
+      document.getElementById('installBanner').classList.add('show');
+    });
+    document.getElementById('installBtn').onclick = async () => {
+      if (!deferredPrompt) {
+        alert('この端末ではブラウザの「ホーム画面に追加」からインストールしてください。');
+        return;
+      }
+      deferredPrompt.prompt();
+      await deferredPrompt.userChoice;
+      deferredPrompt = null;
+      document.getElementById('installBanner').classList.remove('show');
+    };
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(console.error));
+    }
+
+    render();
+  </script>
+</body>
+</html>
